@@ -180,6 +180,29 @@ module "api_gateway" {
 
 Both `/users` routes use one integration instead of one each. Each route sets either `integration` or `integration_key`.
 
+## Additional API Mappings
+
+To serve the API from custom domain names that already exist, such as a domain shared by several APIs that each own a path, use `additional_api_mappings`. It works whether or not the module creates its own domain name:
+
+```hcl
+module "api_gateway" {
+  source = "terraform-aws-modules/apigateway-v2/aws"
+
+  ...
+  create_domain_name = false
+
+  additional_api_mappings = {
+    orders = {
+      domain_name     = "api.mydomain.com"
+      api_mapping_key = "orders"
+    }
+  }
+  ...
+}
+```
+
+This maps the stage to `https://api.mydomain.com/orders`.
+
 ## Conditional Creation
 
 The following values are provided to toggle on/off creation of the associated resources as desired:
@@ -241,6 +264,7 @@ module "api_gateway" {
 | Name | Type |
 | ---- | ---- |
 | [aws_apigatewayv2_api.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api) | resource |
+| [aws_apigatewayv2_api_mapping.additional](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api_mapping) | resource |
 | [aws_apigatewayv2_api_mapping.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api_mapping) | resource |
 | [aws_apigatewayv2_authorizer.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_authorizer) | resource |
 | [aws_apigatewayv2_deployment.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_deployment) | resource |
@@ -261,6 +285,7 @@ module "api_gateway" {
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_additional_api_mappings"></a> [additional\_api\_mappings](#input\_additional\_api\_mappings) | Map of additional API mappings for the stage onto existing custom domain names, such as a domain shared by several APIs, each under its own `api_mapping_key` | <pre>map(object({<br/>    domain_name     = string<br/>    api_mapping_key = optional(string)<br/>  }))</pre> | `{}` | no |
 | <a name="input_api_key_selection_expression"></a> [api\_key\_selection\_expression](#input\_api\_key\_selection\_expression) | An API key selection expression. Valid values: `$context.authorizer.usageIdentifierKey`, `$request.header.x-api-key`. Defaults to `$request.header.x-api-key`. Applicable for WebSocket APIs | `string` | `null` | no |
 | <a name="input_api_mapping_key"></a> [api\_mapping\_key](#input\_api\_mapping\_key) | The [API mapping key](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-mapping-template-reference.html) | `string` | `null` | no |
 | <a name="input_api_version"></a> [api\_version](#input\_api\_version) | A version identifier for the API. Must be between 1 and 64 characters in length | `string` | `null` | no |
@@ -311,6 +336,7 @@ module "api_gateway" {
 | Name | Description |
 | ---- | ----------- |
 | <a name="output_acm_certificate_arn"></a> [acm\_certificate\_arn](#output\_acm\_certificate\_arn) | The ARN of the certificate |
+| <a name="output_additional_api_mappings"></a> [additional\_api\_mappings](#output\_additional\_api\_mappings) | Map of the additional API mappings created and their attributes |
 | <a name="output_api_arn"></a> [api\_arn](#output\_api\_arn) | The ARN of the API |
 | <a name="output_api_endpoint"></a> [api\_endpoint](#output\_api\_endpoint) | URI of the API, of the form `https://{api-id}.execute-api.{region}.amazonaws.com` for HTTP APIs and `wss://{api-id}.execute-api.{region}.amazonaws.com` for WebSocket APIs |
 | <a name="output_api_execution_arn"></a> [api\_execution\_arn](#output\_api\_execution\_arn) | The ARN prefix to be used in an `aws_lambda_permission`'s `source_arn` attribute or in an `aws_iam_policy` to authorize access to the `@connections` API |

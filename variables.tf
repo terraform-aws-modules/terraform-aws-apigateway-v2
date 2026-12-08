@@ -186,6 +186,15 @@ variable "mutual_tls_authentication" {
   default     = {}
 }
 
+variable "additional_api_mappings" {
+  description = "Map of additional API mappings for the stage onto existing custom domain names, such as a domain shared by several APIs, each under its own `api_mapping_key`"
+  type = map(object({
+    domain_name     = string
+    api_mapping_key = optional(string)
+  }))
+  default = {}
+}
+
 ################################################################################
 # Domain - Route53 Record
 ################################################################################

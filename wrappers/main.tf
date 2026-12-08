@@ -3,6 +3,7 @@ module "wrapper" {
 
   for_each = var.items
 
+  additional_api_mappings                            = try(each.value.additional_api_mappings, var.defaults.additional_api_mappings, {})
   api_key_selection_expression                       = try(each.value.api_key_selection_expression, var.defaults.api_key_selection_expression, null)
   api_mapping_key                                    = try(each.value.api_mapping_key, var.defaults.api_mapping_key, null)
   api_version                                        = try(each.value.api_version, var.defaults.api_version, null)

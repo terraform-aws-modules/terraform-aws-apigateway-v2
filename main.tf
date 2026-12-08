@@ -123,6 +123,17 @@ resource "aws_apigatewayv2_api_mapping" "this" {
   stage           = aws_apigatewayv2_stage.this[0].id
 }
 
+resource "aws_apigatewayv2_api_mapping" "additional" {
+  for_each = { for k, v in var.additional_api_mappings : k => v if local.create_stage }
+
+  region = var.region
+
+  api_id          = aws_apigatewayv2_api.this[0].id
+  api_mapping_key = each.value.api_mapping_key
+  domain_name     = each.value.domain_name
+  stage           = aws_apigatewayv2_stage.this[0].id
+}
+
 ################################################################################
 # Domain - Route53 Record
 ################################################################################
