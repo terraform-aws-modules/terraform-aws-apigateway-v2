@@ -229,7 +229,7 @@ variable "create_routes_and_integrations" {
 }
 
 variable "routes" {
-  description = "Map of API gateway routes with integrations"
+  description = "Map of API gateway routes with integrations. Each route sets either `integration` to create its own integration, or `integration_key` to use one of the shared `integrations`"
   type = map(object({
     # Route
     authorizer_key             = optional(string)
@@ -262,7 +262,8 @@ variable "routes" {
     }), {})
 
     # Integration
-    integration = object({
+    integration_key = optional(string)
+    integration = optional(object({
       connection_id             = optional(string)
       vpc_link_key              = optional(string)
       connection_type           = optional(string)
@@ -294,7 +295,45 @@ variable "routes" {
         response_templates            = optional(map(string))
         template_selection_expression = optional(string)
       }), {})
-    })
+    }))
+  }))
+  default = {}
+}
+
+variable "integrations" {
+  description = "Map of API gateway integrations that can be shared across multiple routes. A route uses one by setting `integration_key` to its key"
+  type = map(object({
+    connection_id             = optional(string)
+    vpc_link_key              = optional(string)
+    connection_type           = optional(string)
+    content_handling_strategy = optional(string)
+    credentials_arn           = optional(string)
+    description               = optional(string)
+    method                    = optional(string)
+    subtype                   = optional(string)
+    type                      = optional(string, "AWS_PROXY")
+    uri                       = optional(string)
+    passthrough_behavior      = optional(string)
+    payload_format_version    = optional(string)
+    request_parameters        = optional(map(string), {})
+    request_templates         = optional(map(string), {})
+    response_parameters = optional(list(object({
+      mappings    = map(string)
+      status_code = string
+    })))
+    template_selection_expression = optional(string)
+    timeout_milliseconds          = optional(number)
+    tls_config = optional(object({
+      server_name_to_verify = optional(string)
+    }))
+
+    # Integration Response
+    response = optional(object({
+      content_handling_strategy     = optional(string)
+      integration_response_key      = optional(string)
+      response_templates            = optional(map(string))
+      template_selection_expression = optional(string)
+    }), {})
   }))
   default = {}
 }

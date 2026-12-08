@@ -83,6 +83,11 @@ output "integrations" {
   value       = aws_apigatewayv2_integration.this
 }
 
+output "shared_integrations" {
+  description = "Map of the shared integrations created and their attributes"
+  value       = aws_apigatewayv2_integration.shared
+}
+
 ################################################################################
 # Route(s)
 ################################################################################

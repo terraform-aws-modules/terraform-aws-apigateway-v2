@@ -48,20 +48,30 @@ module "api_gateway" {
       }
     }
 
+    # Both routes use the same `alb` integration from `integrations`
     "GET /alb-internal-route" = {
-      integration = {
-        connection_type = "VPC_LINK"
-        uri             = module.alb.listeners["default"].arn
-        type            = "HTTP_PROXY"
-        method          = "ANY"
-        vpc_link_key    = "my-vpc"
-      }
+      integration_key = "alb"
+    }
+
+    "POST /alb-internal-route" = {
+      integration_key = "alb"
     }
 
     "$default" = {
       integration = {
         uri = module.lambda_function.lambda_function_arn
       }
+    }
+  }
+
+  # Integration(s) shared across routes
+  integrations = {
+    alb = {
+      connection_type = "VPC_LINK"
+      uri             = module.alb.listeners["default"].arn
+      type            = "HTTP_PROXY"
+      method          = "ANY"
+      vpc_link_key    = "my-vpc"
     }
   }
 
