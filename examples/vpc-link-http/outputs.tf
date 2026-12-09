@@ -88,6 +88,11 @@ output "integrations" {
   value       = module.api_gateway.integrations
 }
 
+output "shared_integrations" {
+  description = "Map of the shared integrations created and their attributes"
+  value       = module.api_gateway.shared_integrations
+}
+
 ################################################################################
 # Route(s)
 ################################################################################

@@ -202,6 +202,34 @@ module "api_gateway_disabled" {
   create = false
 }
 
+module "api_gateway_shared_domain" {
+  source = "../../"
+
+  description = "HTTP API Gateway served from the custom domain of the API above"
+  name        = "${local.name}-shared-domain"
+
+  # Map the stage onto an existing custom domain, under its own path
+  create_domain_name = false
+
+  additional_api_mappings = {
+    orders = {
+      domain_name     = module.api_gateway.domain_name_id
+      api_mapping_key = "orders"
+    }
+  }
+
+  routes = {
+    "$default" = {
+      integration = {
+        uri                    = module.lambda_function.lambda_function_arn
+        payload_format_version = "2.0"
+      }
+    }
+  }
+
+  tags = local.tags
+}
+
 ################################################################################
 # Supporting Resources
 ################################################################################
@@ -298,6 +326,10 @@ module "lambda_function" {
     AllowExecutionFromAPIGateway = {
       service    = "apigateway"
       source_arn = "${module.api_gateway.api_execution_arn}/*/*"
+    }
+    AllowExecutionFromSharedDomainAPIGateway = {
+      service    = "apigateway"
+      source_arn = "${module.api_gateway_shared_domain.api_execution_arn}/*/*"
     }
   }
 

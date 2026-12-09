@@ -123,6 +123,17 @@ resource "aws_apigatewayv2_api_mapping" "this" {
   stage           = aws_apigatewayv2_stage.this[0].id
 }
 
+resource "aws_apigatewayv2_api_mapping" "additional" {
+  for_each = { for k, v in var.additional_api_mappings : k => v if local.create_stage }
+
+  region = var.region
+
+  api_id          = aws_apigatewayv2_api.this[0].id
+  api_mapping_key = each.value.api_mapping_key
+  domain_name     = each.value.domain_name
+  stage           = aws_apigatewayv2_stage.this[0].id
+}
+
 ################################################################################
 # Domain - Route53 Record
 ################################################################################
@@ -216,7 +227,19 @@ resource "aws_apigatewayv2_route" "this" {
 
   route_key                           = each.key
   route_response_selection_expression = local.is_websocket ? each.value.route_response_selection_expression : null
-  target                              = "integrations/${aws_apigatewayv2_integration.this[each.key].id}"
+  target                              = "integrations/${each.value.integration_key != null ? aws_apigatewayv2_integration.shared[each.value.integration_key].id : aws_apigatewayv2_integration.this[each.key].id}"
+
+  lifecycle {
+    precondition {
+      condition     = (each.value.integration == null) != (each.value.integration_key == null)
+      error_message = "Route \"${each.key}\" must set exactly one of `integration` or `integration_key`."
+    }
+
+    precondition {
+      condition     = each.value.integration_key == null || can(var.integrations[each.value.integration_key])
+      error_message = "Route \"${each.key}\" sets `integration_key` to \"${coalesce(each.value.integration_key, "null")}\", which is not a key in `integrations`."
+    }
+  }
 }
 
 ################################################################################
@@ -240,7 +263,52 @@ resource "aws_apigatewayv2_route_response" "this" {
 ################################################################################
 
 resource "aws_apigatewayv2_integration" "this" {
-  for_each = { for k, v in var.routes : k => v.integration if local.create_routes_and_integrations }
+  for_each = { for k, v in var.routes : k => v.integration if local.create_routes_and_integrations && v.integration != null }
+
+  region = var.region
+
+  api_id                    = aws_apigatewayv2_api.this[0].id
+  connection_id             = try(aws_apigatewayv2_vpc_link.this[each.value.vpc_link_key].id, each.value.connection_id)
+  connection_type           = each.value.connection_type
+  content_handling_strategy = each.value.content_handling_strategy
+  credentials_arn           = each.value.credentials_arn
+  description               = each.value.description
+  integration_method        = each.value.method
+  integration_subtype       = each.value.subtype
+  integration_type          = each.value.type
+  integration_uri           = each.value.uri
+  passthrough_behavior      = each.value.passthrough_behavior
+  payload_format_version    = each.value.payload_format_version
+  request_parameters        = each.value.request_parameters
+  request_templates         = each.value.request_templates
+
+  dynamic "response_parameters" {
+    for_each = coalesce(each.value.response_parameters, [])
+
+    content {
+      mappings    = response_parameters.value.mappings
+      status_code = response_parameters.value.status_code
+    }
+  }
+
+  template_selection_expression = each.value.template_selection_expression
+  timeout_milliseconds          = each.value.timeout_milliseconds
+
+  dynamic "tls_config" {
+    for_each = each.value.tls_config != null && !local.is_websocket ? [each.value.tls_config] : []
+
+    content {
+      server_name_to_verify = try(tls_config.value.server_name_to_verify, null)
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_apigatewayv2_integration" "shared" {
+  for_each = { for k, v in var.integrations : k => v if local.create_routes_and_integrations }
 
   region = var.region
 
@@ -289,12 +357,26 @@ resource "aws_apigatewayv2_integration" "this" {
 ################################################################################
 
 resource "aws_apigatewayv2_integration_response" "this" {
-  for_each = { for k, v in var.routes : k => v.integration if local.create_routes_and_integrations && v.integration.response.integration_response_key != null }
+  for_each = { for k, v in var.routes : k => v.integration if local.create_routes_and_integrations && try(v.integration.response.integration_response_key, null) != null }
 
   region = var.region
 
   api_id         = aws_apigatewayv2_api.this[0].id
   integration_id = aws_apigatewayv2_integration.this[each.key].id
+
+  content_handling_strategy     = each.value.response.content_handling_strategy
+  integration_response_key      = each.value.response.integration_response_key
+  response_templates            = each.value.response.response_templates
+  template_selection_expression = each.value.response.template_selection_expression
+}
+
+resource "aws_apigatewayv2_integration_response" "shared" {
+  for_each = { for k, v in var.integrations : k => v if local.create_routes_and_integrations && v.response.integration_response_key != null }
+
+  region = var.region
+
+  api_id         = aws_apigatewayv2_api.this[0].id
+  integration_id = aws_apigatewayv2_integration.shared[each.key].id
 
   content_handling_strategy     = each.value.response.content_handling_strategy
   integration_response_key      = each.value.response.integration_response_key

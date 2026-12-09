@@ -65,6 +65,11 @@ output "domain_name_hosted_zone_id" {
   value       = try(aws_apigatewayv2_domain_name.this[0].domain_name_configuration[0].hosted_zone_id, null)
 }
 
+output "additional_api_mappings" {
+  description = "Map of the additional API mappings created and their attributes"
+  value       = aws_apigatewayv2_api_mapping.additional
+}
+
 ################################################################################
 # Domain - Certificate
 ################################################################################
@@ -81,6 +86,11 @@ output "acm_certificate_arn" {
 output "integrations" {
   description = "Map of the integrations created and their attributes"
   value       = aws_apigatewayv2_integration.this
+}
+
+output "shared_integrations" {
+  description = "Map of the shared integrations created and their attributes"
+  value       = aws_apigatewayv2_integration.shared
 }
 
 ################################################################################

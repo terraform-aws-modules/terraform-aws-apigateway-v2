@@ -70,6 +70,11 @@ output "domain_name_hosted_zone_id" {
   value       = module.api_gateway.domain_name_hosted_zone_id
 }
 
+output "additional_api_mappings" {
+  description = "Map of the additional API mappings created and their attributes"
+  value       = module.api_gateway_shared_domain.additional_api_mappings
+}
+
 ################################################################################
 # Domain - Certificate
 ################################################################################
